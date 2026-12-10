@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPIP1.0 Viewer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: monospace;
+            resize: vertical;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .grid-container {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            margin-top: 20px;
+        }
+        .grid-wrapper {
+            border: 1px solid #ddd;
+            padding: 15px;
+            background-color: #fafafa;
+            border-radius: 4px;
+        }
+        .grid-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        .grid {
+            display: grid;
+            gap: 1px;
+            background-color: #ccc;
+            border: 1px solid #999;
+            justify-content: flex-start; /* Align to left */
+            margin: 0 auto; /* Center the grid container */
+            max-width: fit-content; /* Limit width to content */
+        }
+        .cell {
+            width: 20px;
+            height: 20px;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        .controls {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .error {
+            color: red;
+            margin: 10px 0;
+        }
+        .info {
+            text-align: center;
+            color: #666;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>SPIP1.0 Library</h1>
+      <p>Click Draw All Codes or input your own to see a collection of SPIP1.0 images!</p>
+        <p>You can also edit your own with our <a href="https://lilyellowtags.github.io/spip-editor/">web viewer</a>.&nbsp; &nbsp;</p>
+<div class="controls">
+      <textarea id="codesInput" placeholder="Enter SPIP1.0 codes (one per line)&#10;Example: 3:yzyzyzyzyz&#10;Example: 8:zyyzzyyzyaayyaayyaaaaaayzyaaaayzzzyaayzzzzzyyzzz"></textarea>
+            <br>
+            <button onclick="drawAllCodes()">Draw All Codes</button>
+            <button onclick="clearAll()">Clear All</button>
+      </div>
+        
+        <div id="output" class="grid-container"></div>
+</div>
+
+<script>
+        // Color mapping from characters to hex codes
+        const colorMap = {
+            'a': '#FF0000',   // Red
+            'b': '#ff8080',   // Light Red
+            'c': '#7e0000',   // Dark Red
+            'd': '#FF7F00',   // Orange
+            'e': '#ffbf80',   // Light Orange
+            'f': '#7f4000',   // Dark Orange
+            'g': '#FFFF00',   // Yellow
+            'h': '#ffff80',   // Light Yellow
+            'i': '#7f7f00',   // Dark Yellow
+            'j': '#00FF00',   // Green
+            'k': '#a8ff81',   // Light Green
+            'l': '#287f00',   // Dark Green
+            'm': '#0000FF',   // Blue
+            'n': '#8080ff',   // Light Blue
+            'o': '#000080',   // Dark Blue
+            'p': '#9300ff',   // Purple
+            'q': '#ca80ff',   // Light Purple
+            'r': '#4B0082',   // Indigo
+            's': '#00ffff',   // Cyan
+            't': '#7effff',   // Light Cyan
+            'u': '#008080',   // Teal
+            'v': '#ff008a',   // Pink
+            'w': '#ff80c3',   // Light Pink
+            'x': '#800044',   // Dark Purple
+            'y': '#000000',   // Black
+            'z': '#FFFFFF',   // White
+            '1': '#1A1A1A',   // Gray 1
+            '2': '#333333',   // Gray 2
+            '3': '#4D4D4D',   // Gray 3
+            '4': '#666666',   // Gray 4
+            '5': '#808080',   // Gray 5
+            '6': '#999999',   // Gray 6
+            '7': '#B3B3B3',   // Gray 7
+            '8': '#CCCCCC',   // Gray 8
+            '9': '#E5E5E5'    // Gray 9
+        };
+
+        function parseSpipCode(code) {
+            if (!code.includes(':')) {
+                return null;
+            }
+            
+            try {
+                const parts = code.split(':');
+                const columns = parseInt(parts[0]);
+                const characters = parts.slice(1).join(''); // Handle cases where there are multiple colons
+                return { columns, characters };
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function createGrid(columns, characters, container) {
+            if (!characters) {
+                return;
+            }
+            
+            const rows = Math.ceil(characters.length / columns);
+            
+            // Create grid container
+            const grid = document.createElement('div');
+            grid.className = 'grid';
+            grid.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
+            
+            // Add cells to grid
+            for (let i = 0; i < characters.length; i++) {
+                const char = characters[i].toLowerCase();
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                
+                if (colorMap[char]) {
+                    cell.style.backgroundColor = colorMap[char];
+                    // Remove character display to keep cells clean
+                } else {
+                    // Default to gray for invalid characters
+                    cell.style.backgroundColor = '#cccccc';
+                }
+                
+                grid.appendChild(cell);
+            }
+            
+            // Fill remaining cells if needed
+            const totalCells = columns * rows;
+            for (let i = characters.length; i < totalCells; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.style.backgroundColor = '#f0f0f0';
+                grid.appendChild(cell);
+            }
+            
+            container.appendChild(grid);
+        }
+
+        function drawAllCodes() {
+            const input = document.getElementById('codesInput').value;
+            const output = document.getElementById('output');
+            const lines = input.split('\n').filter(line => line.trim() !== '');
+            
+            if (lines.length === 0) {
+                output.innerHTML = '<div class="error">Please enter some SPIP1.0 codes.</div>';
+                return;
+            }
+            
+            output.innerHTML = '';
+            
+            let errorCount = 0;
+            lines.forEach((line, index) => {
+                const parsed = parseSpipCode(line);
+                
+                if (!parsed || parsed.columns <= 0) {
+                    errorCount++;
+                    return;
+                }
+                
+                const { columns, characters } = parsed;
+                
+                // Create wrapper for each grid
+                const wrapper = document.createElement('div');
+                wrapper.className = 'grid-wrapper';
+                
+                // Add title
+                const title = document.createElement('div');
+                title.className = 'grid-title';
+                title.textContent = `Code ${index + 1}: ${line}`;
+                wrapper.appendChild(title);
+                
+                // Create grid
+                createGrid(columns, characters, wrapper);
+                
+                output.appendChild(wrapper);
+            });
+            
+            if (errorCount > 0) {
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error';
+                errorDiv.textContent = `Warning: ${errorCount} invalid code(s) skipped.`;
+                output.appendChild(errorDiv);
+            }
+        }
+
+        function clearAll() {
+            document.getElementById('codesInput').value = '';
+            document.getElementById('output').innerHTML = '';
+        }
+
+        // Initialize with sample data
+        window.onload = function() {
+            const sampleData = `14:111zz1z1zz1zz1z1zz1a1a1z1zz1z1zz1aaa1z1zz1z1zzz1a1zz1zz1111zzz1zzzz11z
+7:zzyyyzzzyhhhyzyh2g2gyygggggyyg222gyzygggyzzzyyyzz
+7:adgjmpadgjmpadgjmpadgjmpadgjmpadgjmpadgjmpadgjmpa
+7:111zz1111zzzz11zz1z1z1zzzzzz11zz1z1z1zzz111zzz111
+9:yyyyyiiyyyyyyiiyyyyydddddyyyddgdgddyydggdggdyydddddddyydgggggdyyddgggddyyydddddyyyyyyyyyyy
+10:yyy1zz1yyyyyzzzzzzyyylzzzzzzlyz1zazzaz1zzzzazzazzzz4zzzzzz4zyzz1111zzyyyzazzazyyyyzzzzzzyyyyyyzzyyyy
+10:111111111111zzzzzz111zz1zz1zz11z1j11j1z11zz1zz1zz111zz11zz11111999911111z9999z11111zzzz111111y1yy111
+7:a1a1aaaaaa11a1a1a11a1a1a1aaa
+8:lzlzlllzlllzllzzlzlzlzzzlzlzlllzzzzzzllllzlzzlzllzlzzlzlllllzlll
+10:666666666666666661116666666661666661111166666111161616111116j1j1116111111611611166111166116616166161
+5:y787y789878292878987y787yy979yy797y
+8:rrpaaaprppaeedapaadhggeaeeggghgdomnhggnooooomoomomomoomddddddddd
+10:yy289983yyy89bzzz98y29zbazzz938z11ca11z89z1czb1cz98zbazzbab82zzyz1zyz3y9yz1z1z9yy89yz1z18yyy289983yy
+8:mnnmpmnnnnmggmmmmmhghgnnpggedhgnmghddggmnnghghmpnllggmmmmmllmmnnpmmlmnnm
+6:pacmanpagggnpggggggggggnggggangggggnpgggggpagggnpacman
+6:2o2ogho2ggh22ggh2ooggho2ggho2oggh2o2ggho2ooggho22ggh2oo2ggh2202ogh
+8:oooohooooooggooohghgghghoggggggoooghhgooohgggghooggooggoghoooohg
+12:yinzyangyinzyinz9911yinzyi99911111nzyi99119911nzy9991119111zy9999111111zy9999991111zy9991999111zyi99119911nzyi99999111nzyinz9911yinzyinyangzyin
+7:xrolifccxzzziffzznmmizzzmymzlzzmmmoolzzzxrrolifcx
+8:lemonlemonggggnlegghzhgoggggggggeggggggonlgggglemonlemon
+10:gajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmgajmga
+5:1kkk1ljjjklyjyklyjykljjjk1lyj11lyj111l11
+9:ooozozoooozoozoozooozozozoozoozozoozozzozozzozoozozoozoozozozooozoozoozoooozozooo
+14:bb55e4444b55bb55444e4e44eebbb4beveebvebbbbbbbbeveeebvbebbiebeehheebebbbbfihhddhhebbbbiffhidddheevbfxxfxxfixxxxxxxfffxfffxxxxixiccffcicfcciicccccfccciciiiicccfffcccc1111ccc111cccc21122cc212c22cc21c12cc1cc12ccc2c
+9:ggdllldgggdddldddgddddddddddd1ddd1ddd111d111dddddddddddd11dd11dd11111111111d111d1g1dd11ddg
+9:yyyyyiiyyyyyyiiyyyyydddddyyyddgdgddyydggdggdyydddddddyydgggggdyyddgggddyyydddddyyyyyyyyyyy`;
+            
+            document.getElementById('codesInput').value = sampleData;
+        };
+    </script>
+</body>
+</html>
